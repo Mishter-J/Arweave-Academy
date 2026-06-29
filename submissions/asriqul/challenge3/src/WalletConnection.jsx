@@ -1,5 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import Arweave from 'arweave';
+import {
+    createArweaveClient,
+    connectWalletFromFile,
+    generateWallet,
+    getBalance,
+    formatAddress,
+    downloadWalletFile,
+    copyToClipboard,
+} from '../../../../shared/challenge3/arweave-wallet.js';
 
 const Modal = ({ isOpen, onClose, children }) => {
     if (!isOpen) return null;
@@ -24,19 +32,12 @@ const WalletConnection = () => {
     const [newWalletData, setNewWalletData] = useState(null);
 
     useEffect(() => {
-        // Initialize Arweave
-        const arweaveInit = new Arweave({
-            host: 'arweave.net',
-            port: 443,
-            protocol: 'https'
-        });
-        setArweave(arweaveInit);
+        setArweave(createArweaveClient());
     }, []);
 
-    const getBalance = async (address) => {
+    const fetchBalance = async (address) => {
         try {
-            const winston = await arweave.wallets.getBalance(address);
-            const ar = arweave.ar.winstonToAr(winston);
+            const ar = await getBalance(arweave, address);
             setBalance(ar);
         } catch (err) {
             console.error('Error getting balance:', err);
@@ -49,41 +50,10 @@ const WalletConnection = () => {
         setError('');
 
         try {
-            // For Arweave, we'll use file upload since there's no browser wallet like MetaMask
-            const input = document.createElement('input');
-            input.type = 'file';
-            input.accept = '.json';
-
-            input.onchange = async (e) => {
-                try {
-                    const file = e.target.files[0];
-                    const fileReader = new FileReader();
-
-                    fileReader.onload = async (event) => {
-                        try {
-                            const jwk = JSON.parse(event.target.result);
-                            setWallet(jwk);
-
-                            // Get wallet address
-                            const address = await arweave.wallets.jwkToAddress(jwk);
-                            setWalletAddress(address);
-
-                            // Get balance
-                            await getBalance(address);
-                        } catch (err) {
-                            setError('Invalid wallet file');
-                            console.error(err);
-                        }
-                    };
-
-                    fileReader.readAsText(file);
-                } catch (err) {
-                    setError('Error reading wallet file');
-                    console.error(err);
-                }
-            };
-
-            input.click();
+            const { jwk, address } = await connectWalletFromFile(arweave);
+            setWallet(jwk);
+            setWalletAddress(address);
+            await fetchBalance(address);
         } catch (err) {
             console.error('Error connecting wallet:', err);
             setError(err.message);
@@ -97,11 +67,8 @@ const WalletConnection = () => {
             setLoading(true);
             setError('');
 
-            // Generate new JWK key pair
-            const jwk = await arweave.wallets.generate();
-            const address = await arweave.wallets.jwkToAddress(jwk);
+            const { jwk, address } = await generateWallet(arweave);
 
-            // Create seed phrase (This is a simplified version - in production you'd want a more secure method)
             const seedWords = [
                 'abandon', 'ability', 'able', 'about', 'above', 'absent',
                 'absorb', 'abstract', 'absurd', 'abuse', 'access', 'accident'
@@ -122,21 +89,14 @@ const WalletConnection = () => {
         }
     };
 
-    const downloadWalletFile = () => {
+    const handleDownloadWallet = () => {
         if (!newWalletData?.jwk) return;
-
-        const blob = new Blob([JSON.stringify(newWalletData.jwk)], { type: 'application/json' });
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `arweave-wallet-${Date.now()}.json`;
-        a.click();
-        window.URL.revokeObjectURL(url);
+        downloadWalletFile(newWalletData.jwk);
     };
 
-    const copyToClipboard = async (text) => {
+    const handleCopyToClipboard = async (text) => {
         try {
-            await navigator.clipboard.writeText(text);
+            await copyToClipboard(text);
             alert('Copied to clipboard!');
         } catch (err) {
             console.error('Failed to copy:', err);
@@ -152,10 +112,6 @@ const WalletConnection = () => {
     const handleCloseMnemonicModal = () => {
         setShowMnemonicModal(false);
         setNewWalletData(null);
-    };
-
-    const formatAddress = (address) => {
-        return `${address.slice(0, 6)}...${address.slice(-4)}`;
     };
 
     return (
@@ -209,7 +165,7 @@ const WalletConnection = () => {
                                 </div>
 
                                 <button
-                                    onClick={() => copyToClipboard(newWalletData?.seedPhrase)}
+                                    onClick={() => handleCopyToClipboard(newWalletData?.seedPhrase)}
                                     className="mt-4 text-sm text-blue-600 hover:text-blue-800"
                                 >
                                     📋 Copy to clipboard
@@ -225,7 +181,7 @@ const WalletConnection = () => {
 
                             <div className="flex justify-end mt-6 space-x-4">
                                 <button
-                                    onClick={downloadWalletFile}
+                                    onClick={handleDownloadWallet}
                                     className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
                                 >
                                     Download Wallet File

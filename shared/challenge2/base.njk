@@ -1,0 +1,40 @@
+{#
+  Shared Nunjucks base template for Arweave Academy challenge 2 (SSG)
+  submissions.
+
+  Extend or include this template in your _includes directory:
+
+    1. Copy (or symlink) into your submission's src/_includes/:
+         cp shared/challenge2/base.njk submissions/you/challenge2/src/_includes/base.njk
+
+    2. In a page front-matter:
+         ---
+         layout: base.njk
+         title: My Page
+         ---
+         <p>Your content goes here.</p>
+#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    {% if stylesheet %}
+    <link rel="stylesheet" href="{{ stylesheet }}">
+    {% endif %}
+</head>
+<body>
+    {% if siteTitle %}
+    <header>
+        <h1><a href="./">{{ siteTitle }}</a></h1>
+    </header>
+    {% endif %}
+    <main>
+        {{ content | safe }}
+    </main>
+    <footer>
+        <p>&copy; {{ "now" | date("Y") }} {{ siteTitle or title }}. All rights reserved.</p>
+    </footer>
+</body>
+</html>
