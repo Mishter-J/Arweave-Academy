@@ -101,16 +101,9 @@ const WalletConnection = () => {
             const jwk = await arweave.wallets.generate();
             const address = await arweave.wallets.jwkToAddress(jwk);
 
-            // Create seed phrase (This is a simplified version - in production you'd want a more secure method)
-            const seedWords = [
-                'abandon', 'ability', 'able', 'about', 'above', 'absent',
-                'absorb', 'abstract', 'absurd', 'abuse', 'access', 'accident'
-            ];
-
             setNewWalletData({
                 jwk,
                 address,
-                seedPhrase: seedWords.join(' ')
             });
 
             setShowMnemonicModal(true);
@@ -196,24 +189,6 @@ const WalletConnection = () => {
                                 <p className="text-yellow-800 font-medium mb-2">
                                     ⚠️ Important: Download your wallet file and store it securely. Never share your wallet file with anyone!
                                 </p>
-                            </div>
-
-                            <div className="p-4 bg-gray-50 rounded">
-                                <div className="grid grid-cols-3 gap-2">
-                                    {newWalletData?.seedPhrase.split(' ').map((word, index) => (
-                                        <div key={index} className="flex items-center">
-                                            <span className="text-gray-500 mr-2">{index + 1}.</span>
-                                            <span className="font-mono">{word}</span>
-                                        </div>
-                                    ))}
-                                </div>
-
-                                <button
-                                    onClick={() => copyToClipboard(newWalletData?.seedPhrase)}
-                                    className="mt-4 text-sm text-blue-600 hover:text-blue-800"
-                                >
-                                    📋 Copy to clipboard
-                                </button>
                             </div>
 
                             <div>
