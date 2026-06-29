@@ -1,10 +1,1 @@
-// Example: Smooth scroll for navigation links
-document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', function (e) {
-      e.preventDefault();
-      document.querySelector(this.getAttribute('href')).scrollIntoView({
-        behavior: 'smooth'
-      });
-    });
-  });
-  
+/* Submission-specific JS (smooth scroll now provided by shared/js/navigation.js) */

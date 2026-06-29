@@ -1,22 +1,12 @@
-/* assets/styles.css */
+/* Submission-specific overrides (base styles provided by shared/css/base.css) */
+
 body {
-    font-family: Arial, sans-serif;
-    margin: 0;
-    padding: 0;
     background-color: #fdfdfd;
-    color: #333;
 }
 
 header {
     background-color: #f4a261;
-    color: white;
-    text-align: center;
     padding: 15px 0;
-}
-
-nav ul {
-    list-style-type: none;
-    padding: 0;
 }
 
 nav ul li {
@@ -24,18 +14,8 @@ nav ul li {
     margin: 0 10px;
 }
 
-nav ul li a {
-    color: white;
-    text-decoration: none;
-}
-
 nav ul li a:hover {
     text-decoration: underline;
-}
-
-main {
-    padding: 20px;
-    text-align: center;
 }
 
 h2 {
@@ -61,10 +41,4 @@ h2 {
 
 footer {
     background-color: #264653;
-    color: white;
-    text-align: center;
-    padding: 10px 0;
-    position: fixed;
-    bottom: 0;
-    width: 100%;
 }
