@@ -34,13 +34,17 @@ const WalletConnection = () => {
     }, []);
 
     const getBalance = async (address) => {
+        if (!arweave) {
+            setError('Arweave client not initialized');
+            return;
+        }
         try {
             const winston = await arweave.wallets.getBalance(address);
             const ar = arweave.ar.winstonToAr(winston);
             setBalance(ar);
         } catch (err) {
             console.error('Error getting balance:', err);
-            setError('Failed to fetch balance');
+            setError('Failed to fetch balance: ' + (err.message || 'Unknown error'));
         }
     };
 
@@ -49,7 +53,6 @@ const WalletConnection = () => {
         setError('');
 
         try {
-            // For Arweave, we'll use file upload since there's no browser wallet like MetaMask
             const input = document.createElement('input');
             input.type = 'file';
             input.accept = '.json';
@@ -57,47 +60,65 @@ const WalletConnection = () => {
             input.onchange = async (e) => {
                 try {
                     const file = e.target.files[0];
+                    if (!file) {
+                        setError('No file selected');
+                        setLoading(false);
+                        return;
+                    }
+
                     const fileReader = new FileReader();
+
+                    fileReader.onerror = () => {
+                        setError('Failed to read wallet file: ' + (fileReader.error?.message || 'Unknown read error'));
+                        setLoading(false);
+                    };
 
                     fileReader.onload = async (event) => {
                         try {
                             const jwk = JSON.parse(event.target.result);
                             setWallet(jwk);
 
-                            // Get wallet address
                             const address = await arweave.wallets.jwkToAddress(jwk);
                             setWalletAddress(address);
 
-                            // Get balance
                             await getBalance(address);
                         } catch (err) {
-                            setError('Invalid wallet file');
-                            console.error(err);
+                            setError('Invalid wallet file: ' + (err.message || 'Could not parse JSON key file'));
+                            console.error('Wallet file parse/load error:', err);
+                        } finally {
+                            setLoading(false);
                         }
                     };
 
                     fileReader.readAsText(file);
                 } catch (err) {
-                    setError('Error reading wallet file');
-                    console.error(err);
+                    setError('Error reading wallet file: ' + (err.message || 'Unknown error'));
+                    console.error('File input error:', err);
+                    setLoading(false);
                 }
+            };
+
+            input.oncancel = () => {
+                setLoading(false);
             };
 
             input.click();
         } catch (err) {
             console.error('Error connecting wallet:', err);
-            setError(err.message);
-        } finally {
+            setError('Failed to open file picker: ' + (err.message || 'Unknown error'));
             setLoading(false);
         }
     };
 
     const createNewWallet = async () => {
+        if (!arweave) {
+            setError('Arweave client not initialized. Please refresh the page.');
+            return;
+        }
         try {
             setLoading(true);
             setError('');
 
-            // Generate new JWK key pair
             const jwk = await arweave.wallets.generate();
             const address = await arweave.wallets.jwkToAddress(jwk);
 
@@ -140,6 +161,7 @@ const WalletConnection = () => {
             alert('Copied to clipboard!');
         } catch (err) {
             console.error('Failed to copy:', err);
+            setError('Failed to copy to clipboard. Please copy manually.');
         }
     };
 
