@@ -11,8 +11,14 @@ function getAllFiles(dir, allFiles = []) {
   });
   return allFiles;
 }
+const keyPath = process.env.ARWEAVE_KEY_FILE || "key.json";
+if (!fs.existsSync(keyPath)) {
+  console.error(`Key file not found: ${keyPath}`);
+  console.error("Set the ARWEAVE_KEY_FILE environment variable or place key.json in the project root.");
+  process.exit(1);
+}
 const turbo = TurboSdk.TurboFactory.authenticated({
-  privateKey: JSON.parse(fs.readFileSync("key.json", { encoding: "utf-8" })),
+  privateKey: JSON.parse(fs.readFileSync(keyPath, { encoding: "utf-8" })),
 });
 const uploadResults = [];
 for (let filePath of getAllFiles("dist")) {
